@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>거래처 상담 관리</title>
+<style>
+:root{--bg:#f4f5f7;--card:#fff;--line:#dde1e6;--text:#1f2328;--sub:#667085;--accent:#2457c5;--h:#d92d20;--m:#dc6803;--l:#667085}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Malgun Gothic","맑은 고딕",system-ui,sans-serif;background:var(--bg);color:var(--text);font-size:14px}
+header{background:#1d2939;color:#fff;padding:10px 20px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+header h1{font-size:17px;margin:0 auto 0 0}
+#fileStatus{font-size:12px;color:#d0d5dd;margin-right:8px}
+#fileStatus.err{color:#fda29b;font-weight:700}
+button{font:inherit;cursor:pointer;border:1px solid var(--line);background:#fff;border-radius:6px;padding:6px 12px;color:var(--text)}
+button:hover{filter:brightness(.96)}
+button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+button.danger{color:var(--h);border-color:#fda29b}
+header button{background:#344054;color:#fff;border-color:#475467}
+header button.primary{background:var(--accent);border-color:var(--accent)}
+main{padding:16px 20px;max-width:1400px;margin:0 auto}
+.summary{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:14px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 14px;cursor:pointer}
+.stat .n{font-size:22px;font-weight:700}
+.stat .t{color:var(--sub);font-size:12px}
+.stat.warn .n{color:var(--h)}
+.tabs{display:flex;gap:4px}
+.tabs button{border-radius:6px 6px 0 0;border-bottom:none}
+.tabs button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:0 8px 8px 8px;padding:14px}
+.filters{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.filters label{font-size:12px;color:var(--sub)}
+input,select,textarea{font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:#fff;color:var(--text)}
+textarea{width:100%;resize:vertical}
+table{width:100%;border-collapse:collapse}
+th,td{border-bottom:1px solid var(--line);padding:8px 6px;text-align:left;vertical-align:top}
+th{background:#f9fafb;font-size:12px;color:var(--sub);white-space:nowrap}
+th.sort{cursor:pointer}
+th.sort.on{color:var(--accent)}
+tr.row:hover{background:#f5f8ff;cursor:pointer}
+tr.done td{color:#98a2b3}
+.pri{display:inline-block;min-width:24px;text-align:center;border-radius:4px;color:#fff;font-size:12px;padding:1px 6px;font-weight:700}
+.pri.H{background:var(--h)}.pri.M{background:var(--m)}.pri.L{background:var(--l)}
+.content{white-space:pre-wrap;max-width:440px}
+.badge{font-size:11px;padding:1px 7px;border-radius:10px;background:#eef2f6;color:#344054;white-space:nowrap}
+.overdue{color:var(--h);font-weight:700}
+.soon{color:var(--m);font-weight:700}
+.empty{color:var(--sub);text-align:center;padding:30px}
+.count{color:var(--sub);font-size:12px;margin-left:auto}
+.calhead{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.calhead b{font-size:16px;min-width:110px;text-align:center}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:1px;background:var(--line);border:1px solid var(--line)}
+.cal .h{background:#f9fafb;text-align:center;padding:6px;font-size:12px;color:var(--sub)}
+.cal .d{background:#fff;min-height:100px;padding:4px 6px;cursor:pointer;font-size:12px;overflow:hidden}
+.cal .d:hover{background:#f5f8ff}
+.cal .d.other{background:#fafafa;color:#b0b7c3}
+.cal .d.today{outline:2px solid var(--accent);outline-offset:-2px}
+.cal .d .num{font-weight:700}
+.cal .d.sun .num{color:var(--h)}
+.cal .ev{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-left:3px solid;padding-left:4px;margin-top:2px}
+.cal .ev.H{border-color:var(--h)}.cal .ev.M{border-color:var(--m)}.cal .ev.L{border-color:var(--l)}
+.cal .ev.due{border-left-style:dotted;border-left-color:var(--h);color:var(--h)}
+dialog{border:none;border-radius:10px;padding:0;width:min(680px,95vw);box-shadow:0 10px 40px rgba(0,0,0,.25)}
+dialog::backdrop{background:rgba(16,24,40,.45)}
+.dlg-h{padding:14px 18px;border-bottom:1px solid var(--line);font-weight:700;font-size:15px}
+.dlg-b{padding:14px 18px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px 12px}
+.dlg-b .full{grid-column:1/-1}
+.dlg-b label{display:block;font-size:12px;color:var(--sub);margin-bottom:3px}
+.dlg-b input,.dlg-b select{width:100%}
+.radios{display:flex;gap:12px;padding-top:6px}
+.radios label{display:flex;align-items:center;gap:4px;color:var(--text);font-size:14px;margin:0}
+.dlg-f{padding:12px 18px;border-top:1px solid var(--line);display:flex;gap:8px}
+.dlg-f .sp{margin-left:auto}
+.hint{font-size:12px;color:var(--sub)}
+.banner{background:#fffaeb;border:1px solid #fedf89;color:#93370d;border-radius:8px;padding:10px 14px;margin-bottom:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+@media print{header,.tabs,.filters,.summary,.banner{display:none}.panel{border:none}}
+</style>
+</head>
+<body>
+<header>
+  <h1>거래처 상담 관리</h1>
+  <span id="fileStatus"></span>
+  <button id="btnReconnect" style="display:none"></button>
+  <button id="btnOpen">데이터 파일 열기</button>
+  <button id="btnNewFile">새 데이터 파일</button>
+  <button id="btnCsv">엑셀(CSV) 내보내기</button>
+  <button id="btnBackup">백업 저장</button>
+  <button id="btnRestore">백업 불러오기</button>
+  <button class="primary" id="btnAdd">+ 새 상담</button>
+  <input type="file" id="restoreInput" accept=".json,application/json" hidden>
+</header>
+<main>
+  <div id="banner"></div>
+  <div class="summary" id="summary"></div>
+  <div class="tabs">
+    <button data-tab="list">목록</button>
+    <button data-tab="cal">달력</button>
+    <button data-tab="clients">거래처별</button>
+  </div>
+  <div class="panel" id="panel"></div>
+</main>
+
+<dialog id="dlg">
+  <form method="dialog" id="frm">
+    <div class="dlg-h" id="dlgTitle">새 상담</div>
+    <div class="dlg-b">
+      <div class="full"><label>거래처명 *</label><input name="client" list="clientList" required autocomplete="off"><datalist id="clientList"></datalist></div>
+      <div><label>상담일 *</label><input type="date" name="date" required></div>
+      <div><label>시간</label><input type="time" name="time"></div>
+      <div><label>분류</label><select name="category"></select></div>
+      <div class="full"><label>중요도</label>
+        <div class="radios">
+          <label><input type="radio" name="priority" value="H"> <span class="pri H">상</span></label>
+          <label><input type="radio" name="priority" value="M" checked> <span class="pri M">중</span></label>
+          <label><input type="radio" name="priority" value="L"> <span class="pri L">하</span></label>
+        </div></div>
+      <div class="full"><label>상담내용</label><textarea name="content" rows="6"></textarea></div>
+      <div class="full"><label>후속조치 (할 일)</label><textarea name="followup" rows="2"></textarea></div>
+      <div><label>후속조치 기한</label><input type="date" name="due"></div>
+      <div style="grid-column:span 2;padding-top:22px"><label style="display:inline-flex;gap:6px;align-items:center;color:var(--text);font-size:14px"><input type="checkbox" name="done"> 후속조치 완료</label></div>
+      <div class="full hint">주민등록번호·계좌번호 등 고유식별정보는 입력하지 마세요. · Ctrl+Enter 저장</div>
+    </div>
+    <div class="dlg-f">
+      <button type="button" class="danger" id="btnDel">삭제</button>
+      <span class="sp"></span>
+      <button type="button" id="btnCancel">취소</button>
+      <button type="submit" class="primary">저장</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+const LS_KEY = 'consultLog.v1';
+const PRI = {H:'상', M:'중', L:'하'};
+const PRI_RANK = {H:0, M:1, L:2};
+const CATS = ['부가세','종합소득세','법인세','원천세/4대보험','기장','양도·증여·상속','세무조사','신규/계약','기타'];
+const WD = ['일','월','화','수','목','금','토'];
+const FS_OK = 'showOpenFilePicker' in window;
+
+let records = [];
+let fileHandle = null, fileOk = false, writeTimer = null;
+const now0 = new Date();
+let st = {tab:'list', q:'', client:'', pri:'', cat:'', from:'', to:'', status:'', sort:'date', calY:now0.getFullYear(), calM:now0.getMonth()};
+let editingId = null;
+
+/* ---------- utils ---------- */
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad = n => String(n).padStart(2,'0');
+const ymd = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const today = () => ymd(new Date());
+const addDays = (s, n) => { const d = new Date(s+'T00:00'); d.setDate(d.getDate()+n); return ymd(d); };
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,8);
+const live = () => records.filter(r => !r.deleted);
+function dueState(r){
+  if (!r.due || r.done || !r.followup) return '';
+  const t = today();
+  if (r.due < t) return 'overdue';
+  if (r.due <= addDays(t,3)) return 'soon';
+  return '';
+}
+function fmtDate(s){ if(!s) return ''; const d=new Date(s+'T00:00'); return `${s.slice(2).replace(/-/g,'.')}(${WD[d.getDay()]})`; }
+
+/* ---------- storage ---------- */
+function payload(){ return {app:'consult-log', version:1, savedAt:new Date().toISOString(), records}; }
+function loadLocal(){ try{ const d = JSON.parse(localStorage.getItem(LS_KEY)||'null'); if(d && Array.isArray(d.records)) records = d.records; }catch(e){} }
+function saveLocal(){ localStorage.setItem(LS_KEY, JSON.stringify(payload())); }
+function merge(incoming){
+  const map = new Map(records.map(r => [r.id, r]));
+  let added = 0;
+  for (const r of incoming){
+    if (!r || !r.id) continue;
+    const cur = map.get(r.id);
+    if (!cur){ map.set(r.id, r); added++; }
+    else if ((r.updated||'') > (cur.updated||'')) map.set(r.id, r);
+  }
+  records = [...map.values()];
+  return added;
+}
+function persist(){
+  saveLocal();
+  if (fileHandle && fileOk){ clearTimeout(writeTimer); writeTimer = setTimeout(writeFile, 250); }
+  render();
+}
+function setStatus(msg, err){ const el=$('#fileStatus'); el.textContent=msg; el.className = err?'err':''; }
+
+// IndexedDB: 파일 위치 기억용
+function idb(){ return new Promise((res,rej)=>{ const r=indexedDB.open('consultLogDB',1); r.onupgradeneeded=()=>r.result.createObjectStore('kv'); r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error); }); }
+async function kvGet(k){ try{ const db=await idb(); return await new Promise(res=>{ const q=db.transaction('kv').objectStore('kv').get(k); q.onsuccess=()=>res(q.result); q.onerror=()=>res(undefined); }); }catch(e){ return undefined; } }
+async function kvSet(k,v){ try{ const db=await idb(); await new Promise(res=>{ const tx=db.transaction('kv','readwrite'); tx.objectStore('kv').put(v,k); tx.oncomplete=res; tx.onerror=res; }); }catch(e){} }
+
+async function writeFile(){
+  if (!fileHandle) return;
+  try{
+    const w = await fileHandle.createWritable();
+    await w.write(JSON.stringify(payload(), null, 1));
+    await w.close();
+    setStatus(`저장됨: ${fileHandle.name} · ${new Date().toLocaleTimeString('ko-KR')}`);
+  }catch(e){
+    fileOk = false;
+    setStatus('파일 저장 실패 — 파일을 다시 연결하세요 (이 PC 브라우저에는 임시 저장됨)', true);
+    showReconnect();
+  }
+}
+async function attach(h){
+  const f = await h.getFile();
+  const txt = await f.text();
+  let data = {records:[]};
+  if (txt.trim()){
+    try{ data = JSON.parse(txt); }catch(e){ alert('데이터 파일 형식이 올바르지 않습니다.'); return; }
+    if (!Array.isArray(data.records)){ alert('상담 관리 데이터 파일이 아닙니다.'); return; }
+  }
+  merge(data.records);
+  fileHandle = h; fileOk = true;
+  await kvSet('handle', h);
+  $('#btnReconnect').style.display = 'none';
+  saveLocal(); await writeFile(); render();
+}
+async function openFile(){
+  if (!FS_OK) return alert('이 브라우저는 파일 직접 저장을 지원하지 않습니다. 크롬 또는 엣지에서 열어주세요.');
+  try{ const [h] = await showOpenFilePicker({types:[{description:'상담기록 데이터',accept:{'application/json':['.json']}}]}); await attach(h); }catch(e){ if(e.name!=='AbortError') alert('열기 실패: '+e.message); }
+}
+async function newFile(){
+  if (!FS_OK) return alert('이 브라우저는 파일 직접 저장을 지원하지 않습니다. 크롬 또는 엣지에서 열어주세요.');
+  try{
+    const h = await showSaveFilePicker({suggestedName:'상담기록.json', types:[{description:'상담기록 데이터',accept:{'application/json':['.json']}}]});
+    fileHandle = h; fileOk = true; await kvSet('handle', h);
+    $('#btnReconnect').style.display='none';
+    await writeFile(); render();
+  }catch(e){ if(e.name!=='AbortError') alert('생성 실패: '+e.message); }
+}
+function showReconnect(){
+  if (!fileHandle) return;
+  const b = $('#btnReconnect'); b.style.display=''; b.className='primary';
+  b.textContent = `「${fileHandle.name}」 연결`;
+}
+async function reconnect(){
+  try{
+    const p = await fileHandle.requestPermission({mode:'readwrite'});
+    if (p === 'granted') await attach(fileHandle);
+  }catch(e){ alert('연결 실패: 파일이 이동·삭제되었을 수 있습니다. [데이터 파일 열기]로 다시 선택하세요.'); }
+}
+async function initFile(){
+  if (!FS_OK){ setStatus('파일 저장 미지원 브라우저 — 크롬/엣지 권장', true); return; }
+  const h = await kvGet('handle');
+  if (!h){ setStatus('데이터 파일 미연결 — 이 PC 브라우저에만 임시 저장 중', true); return; }
+  fileHandle = h;
+  try{
+    if (await h.queryPermission({mode:'readwrite'}) === 'granted'){ await attach(h); return; }
+  }catch(e){}
+  setStatus('데이터 파일 연결 필요', true);
+  showReconnect();
+}
+
+/* ---------- backup / export ---------- */
+function download(name, text, type){
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([text], {type}));
+  a.download = name; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href), 1000);
+}
+function exportCsv(){
+  const rows = filtered();
+  const cols = [['상담일','date'],['시간','time'],['거래처','client'],['분류','category'],['중요도',r=>PRI[r.priority]],['상담내용','content'],['후속조치','followup'],['기한','due'],['완료',r=>r.done?'완료':(r.followup?'미완료':'')]];
+  const cell = v => `"${String(v??'').replace(/"/g,'""')}"`;
+  const lines = [cols.map(c=>cell(c[0])).join(',')].concat(rows.map(r => cols.map(([,k]) => cell(typeof k==='function'?k(r):r[k])).join(',')));
+  download(`상담기록_${today()}.csv`, '﻿'+lines.join('\r\n'), 'text/csv;charset=utf-8');
+}
+function backup(){ download(`상담기록_백업_${today()}.json`, JSON.stringify(payload(),null,1), 'application/json'); }
+function restore(file){
+  const fr = new FileReader();
+  fr.onload = () => {
+    try{
+      const d = JSON.parse(fr.result);
+      if (!Array.isArray(d.records)) throw 0;
+      const n = merge(d.records); persist();
+      alert(`불러오기 완료: 새 기록 ${n}건 추가 (기존 기록은 최신 내용으로 병합)`);
+    }catch(e){ alert('백업 파일 형식이 올바르지 않습니다.'); }
+  };
+  fr.readAsText(file);
+}
+
+/* ---------- filtering ---------- */
+function filtered(){
+  const q = st.q.trim().toLowerCase(), t = today();
+  let rs = live().filter(r => {
+    if (st.client && r.client !== st.client) return false;
+    if (st.pri && r.priority !== st.pri) return false;
+    if (st.cat && r.category !== st.cat) return false;
+    if (st.from && r.date < st.from) return false;
+    if (st.to && r.date > st.to) return false;
+    if (st.status === 'open' && !(r.followup && !r.done)) return false;
+    if (st.status === 'overdue' && !(r.followup && !r.done && r.due && r.due < t)) return false;
+    if (st.status === 'done' && !r.done) return false;
+    if (q && ![r.client,r.content,r.followup,r.category].join(' ').toLowerCase().includes(q)) return false;
+    return true;
+  });
+  const dt = r => (r.date||'') + ' ' + (r.time||'');
+  const cmp = {
+    date: (a,b) => dt(b).localeCompare(dt(a)),
+    pri:  (a,b) => PRI_RANK[a.priority]-PRI_RANK[b.priority] || dt(b).localeCompare(dt(a)),
+    due:  (a,b) => (a.due||'9999').localeCompare(b.due||'9999') || PRI_RANK[a.priority]-PRI_RANK[b.priority],
+    client:(a,b) => a.client.localeCompare(b.client,'ko') || dt(b).localeCompare(dt(a)),
+  }[st.sort];
+  return rs.sort(cmp);
+}
+
+/* ---------- render ---------- */
+function render(){
+  document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab===st.tab));
+  renderBanner(); renderSummary();
+  ({list:renderList, cal:renderCal, clients:renderClients})[st.tab]();
+  $('#clientList').innerHTML = [...new Set(live().map(r=>r.client))].sort((a,b)=>a.localeCompare(b,'ko')).map(c=>`<option value="${esc(c)}">`).join('');
+}
+function renderBanner(){
+  const el = $('#banner');
+  if (fileHandle && fileOk){ el.innerHTML=''; return; }
+  el.innerHTML = FS_OK
+    ? `<div class="banner"><b>데이터 파일이 연결되지 않았습니다.</b> 지금 입력하는 내용은 이 브라우저에만 임시 저장됩니다. PC의 원하는 폴더에 저장하려면 <button id="bNew" class="primary">새 데이터 파일 만들기</button> 또는 <button id="bOpen">기존 파일 열기</button></div>`
+    : `<div class="banner"><b>이 브라우저는 파일 직접 저장을 지원하지 않습니다.</b> 크롬 또는 엣지로 열어주세요. (임시로 브라우저에 저장되며, [백업 저장]으로 파일을 받아둘 수 있습니다)</div>`;
+  if (FS_OK){ $('#bNew').onclick=newFile; $('#bOpen').onclick=openFile; }
+}
+function renderSummary(){
+  const t = today(), m = t.slice(0,7), L = live();
+  const todayN = L.filter(r=>r.date===t).length;
+  const monthN = L.filter(r=>r.date.startsWith(m)).length;
+  const openN = L.filter(r=>r.followup && !r.done).length;
+  const overN = L.filter(r=>r.followup && !r.done && r.due && r.due < t).length;
+  $('#summary').innerHTML = `
+    <div class="stat" data-s="today"><div class="n">${todayN}</div><div class="t">오늘 상담</div></div>
+    <div class="stat" data-s="month"><div class="n">${monthN}</div><div class="t">이번 달 상담</div></div>
+    <div class="stat" data-s="open"><div class="n">${openN}</div><div class="t">미완료 후속조치</div></div>
+    <div class="stat ${overN?'warn':''}" data-s="overdue"><div class="n">${overN}</div><div class="t">기한 경과</div></div>`;
+  document.querySelectorAll('.stat').forEach(el => el.onclick = () => {
+    const s = el.dataset.s; resetFilters(); st.tab='list';
+    if (s==='today'){ st.from=st.to=t; }
+    if (s==='month'){ st.from=m+'-01'; st.to=m+'-31'; }
+    if (s==='open'){ st.status='open'; st.sort='due'; }
+    if (s==='overdue'){ st.status='overdue'; st.sort='due'; }
+    render();
+  });
+}
+function resetFilters(){ Object.assign(st,{q:'',client:'',pri:'',cat:'',from:'',to:'',status:'',sort:'date'}); }
+
+function renderList(){
+  const rs = filtered();
+  const clients = [...new Set(live().map(r=>r.client))].sort((a,b)=>a.localeCompare(b,'ko'));
+  const opt = (v,l,cur) => `<option value="${esc(v)}" ${v===cur?'selected':''}>${esc(l)}</option>`;
+  const th = (k,l) => `<th class="sort ${st.sort===k?'on':''}" data-sort="${k}">${l}${st.sort===k?' ▾':''}</th>`;
+  $('#panel').innerHTML = `
+    <div class="filters">
+      <input id="fQ" placeholder="검색 (거래처·내용·후속조치)" value="${esc(st.q)}" style="width:220px">
+      <select id="fClient">${opt('','거래처 전체',st.client)}${clients.map(c=>opt(c,c,st.client)).join('')}</select>
+      <select id="fPri">${opt('','중요도 전체',st.pri)}${opt('H','상',st.pri)}${opt('M','중',st.pri)}${opt('L','하',st.pri)}</select>
+      <select id="fCat">${opt('','분류 전체',st.cat)}${CATS.map(c=>opt(c,c,st.cat)).join('')}</select>
+      <select id="fStatus">${opt('','상태 전체',st.status)}${opt('open','미완료 후속조치',st.status)}${opt('overdue','기한 경과',st.status)}${opt('done','완료',st.status)}</select>
+      <label>기간</label><input type="date" id="fFrom" value="${st.from}"><span>~</span><input type="date" id="fTo" value="${st.to}">
+      <button id="fReset">초기화</button>
+      <span class="count">${rs.length}건</span>
+    </div>
+    ${rs.length ? `<table>
+      <thead><tr>${th('pri','중요도')}${th('date','일시')}${th('client','거래처')}<th>분류</th><th>상담내용</th><th>후속조치</th>${th('due','기한')}<th>완료</th></tr></thead>
+      <tbody>${rs.map(r => { const ds = dueState(r); return `
+        <tr class="row ${r.done?'done':''}" data-id="${r.id}">
+          <td><span class="pri ${r.priority}">${PRI[r.priority]}</span></td>
+          <td style="white-space:nowrap">${fmtDate(r.date)}<br><span class="hint">${esc(r.time)}</span></td>
+          <td style="white-space:nowrap"><b>${esc(r.client)}</b></td>
+          <td>${r.category?`<span class="badge">${esc(r.category)}</span>`:''}</td>
+          <td class="content">${esc(r.content)}</td>
+          <td class="content">${esc(r.followup)}</td>
+          <td style="white-space:nowrap" class="${ds}">${fmtDate(r.due)}${ds==='overdue'?'<br>경과':ds==='soon'?'<br>임박':''}</td>
+          <td>${r.followup?`<input type="checkbox" class="chk" ${r.done?'checked':''} title="완료 처리">`:''}</td>
+        </tr>`; }).join('')}</tbody></table>`
+    : `<div class="empty">${live().length?'조건에 맞는 상담 기록이 없습니다.':'아직 상담 기록이 없습니다. 오른쪽 위 [+ 새 상담]을 눌러 시작하세요.'}</div>`}`;
+  const bind = (id, key, ev='change') => { $(id).addEventListener(ev, e => { st[key]=e.target.value; render(); if(id==='#fQ'){ const i=$('#fQ'); i.focus(); i.setSelectionRange(i.value.length,i.value.length);} }); };
+  bind('#fQ','q','input'); bind('#fClient','client'); bind('#fPri','pri'); bind('#fCat','cat'); bind('#fStatus','status'); bind('#fFrom','from'); bind('#fTo','to');
+  $('#fReset').onclick = () => { resetFilters(); render(); };
+  document.querySelectorAll('th[data-sort]').forEach(t => t.onclick = () => { st.sort=t.dataset.sort; render(); });
+  document.querySelectorAll('tr.row').forEach(tr => tr.onclick = e => { if (!e.target.classList.contains('chk')) openDlg(tr.dataset.id); });
+  document.querySelectorAll('.chk').forEach(c => c.onchange = e => {
+    const r = records.find(x => x.id === e.target.closest('tr').dataset.id);
+    r.done = e.target.checked; r.updated = new Date().toISOString(); persist();
+  });
+}
+
+function renderCal(){
+  const y = st.calY, m = st.calM, first = new Date(y,m,1), start = new Date(y,m,1-first.getDay()), t = today();
+  const L = live();
+  const byDate = {}, dueBy = {};
+  L.forEach(r => { (byDate[r.date] ||= []).push(r); if (r.due && r.followup && !r.done) (dueBy[r.due] ||= []).push(r); });
+  let cells = WD.map(w=>`<div class="h">${w}</div>`).join('');
+  for (let i=0;i<42;i++){
+    const d = new Date(start); d.setDate(start.getDate()+i);
+    const s = ymd(d), evs = (byDate[s]||[]).sort((a,b)=>PRI_RANK[a.priority]-PRI_RANK[b.priority]||(a.time||'').localeCompare(b.time||'')), dues = dueBy[s]||[];
+    const shown = evs.slice(0,3);
+    cells += `<div class="d ${d.getMonth()!==m?'other':''} ${s===t?'today':''} ${d.getDay()===0?'sun':''}" data-d="${s}">
+      <div class="num">${d.getDate()}</div>
+      ${shown.map(r=>`<div class="ev ${r.priority}" title="${esc(r.client+' '+r.content)}">${esc(r.time||'')} ${esc(r.client)}</div>`).join('')}
+      ${evs.length>3?`<div class="hint">+${evs.length-3}건</div>`:''}
+      ${dues.slice(0,2).map(r=>`<div class="ev due" title="후속조치 기한: ${esc(r.followup)}">기한·${esc(r.client)}</div>`).join('')}
+    </div>`;
+  }
+  $('#panel').innerHTML = `
+    <div class="calhead"><button id="cPrev">◀</button><b>${y}년 ${m+1}월</b><button id="cNext">▶</button><button id="cToday">오늘</button>
+    <span class="hint" style="margin-left:auto">날짜를 누르면 그날 상담 목록 · 점선은 후속조치 기한</span></div>
+    <div class="cal">${cells}</div>`;
+  const mv = n => { const d = new Date(st.calY, st.calM+n, 1); st.calY=d.getFullYear(); st.calM=d.getMonth(); render(); };
+  $('#cPrev').onclick=()=>mv(-1); $('#cNext').onclick=()=>mv(1);
+  $('#cToday').onclick=()=>{ const d=new Date(); st.calY=d.getFullYear(); st.calM=d.getMonth(); render(); };
+  document.querySelectorAll('.cal .d').forEach(el => el.onclick = () => { resetFilters(); st.from=st.to=el.dataset.d; st.tab='list'; render(); });
+}
+
+function renderClients(){
+  const agg = {}, t = today();
+  live().forEach(r => {
+    const a = agg[r.client] ||= {client:r.client, n:0, last:'', open:0, over:0, high:0};
+    a.n++; if (r.date > a.last) a.last = r.date;
+    if (r.followup && !r.done){ a.open++; if (r.due && r.due < t) a.over++; }
+    if (r.priority==='H') a.high++;
+  });
+  const rows = Object.values(agg).sort((a,b)=>b.over-a.over || b.open-a.open || b.last.localeCompare(a.last));
+  $('#panel').innerHTML = rows.length ? `<table>
+    <thead><tr><th>거래처</th><th>상담 건수</th><th>중요도 상</th><th>최근 상담일</th><th>미완료 후속조치</th><th>기한 경과</th></tr></thead>
+    <tbody>${rows.map(a=>`<tr class="row" data-c="${esc(a.client)}">
+      <td><b>${esc(a.client)}</b></td><td>${a.n}</td><td>${a.high||''}</td><td>${fmtDate(a.last)}</td>
+      <td>${a.open||''}</td><td class="${a.over?'overdue':''}">${a.over||''}</td></tr>`).join('')}</tbody></table>
+    <p class="hint">거래처를 누르면 해당 거래처의 전체 상담 이력이 보입니다.</p>`
+    : `<div class="empty">아직 상담 기록이 없습니다.</div>`;
+  document.querySelectorAll('tr[data-c]').forEach(tr => tr.onclick = () => { resetFilters(); st.client=tr.dataset.c; st.tab='list'; render(); });
+}
+
+/* ---------- edit dialog ---------- */
+const frm = $('#frm');
+frm.category.innerHTML = '<option value="">-</option>' + CATS.map(c=>`<option>${c}</option>`).join('');
+function openDlg(id){
+  editingId = id || null;
+  const r = id ? records.find(x=>x.id===id) : null;
+  const d = new Date();
+  $('#dlgTitle').textContent = r ? '상담 수정' : '새 상담';
+  frm.client.value = r?.client || st.client || '';
+  frm.date.value = r?.date || today();
+  frm.time.value = r ? (r.time||'') : `${pad(d.getHours())}:${pad(Math.floor(d.getMinutes()/10)*10)}`;
+  frm.category.value = r?.category || '';
+  frm.querySelector(`input[name=priority][value=${r?.priority||'M'}]`).checked = true;
+  frm.content.value = r?.content || '';
+  frm.followup.value = r?.followup || '';
+  frm.due.value = r?.due || '';
+  frm.done.checked = !!r?.done;
+  $('#btnDel').style.display = r ? '' : 'none';
+  $('#dlg').showModal();
+  (r ? frm.content : frm.client).focus();
+}
+function saveDlg(){
+  if (!frm.reportValidity()) return;
+  const v = {
+    client: frm.client.value.trim(), date: frm.date.value, time: frm.time.value,
+    category: frm.category.value, priority: frm.querySelector('input[name=priority]:checked').value,
+    content: frm.content.value.trim(), followup: frm.followup.value.trim(), due: frm.due.value,
+    done: frm.done.checked, updated: new Date().toISOString(),
+  };
+  if (!v.client) { frm.client.focus(); return; }
+  if (editingId) Object.assign(records.find(x=>x.id===editingId), v);
+  else records.push({id:uid(), created:v.updated, ...v});
+  $('#dlg').close(); persist();
+}
+frm.addEventListener('submit', e => { e.preventDefault(); saveDlg(); });
+frm.addEventListener('keydown', e => { if (e.key==='Enter' && e.ctrlKey){ e.preventDefault(); saveDlg(); } });
+$('#btnCancel').onclick = () => $('#dlg').close();
+$('#btnDel').onclick = () => {
+  const r = records.find(x=>x.id===editingId);
+  if (!confirm(`「${r.client}」 ${r.date} 상담 기록을 삭제할까요?`)) return;
+  r.deleted = true; r.updated = new Date().toISOString();
+  $('#dlg').close(); persist();
+};
+
+/* ---------- wire up ---------- */
+document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => { st.tab=b.dataset.tab; render(); });
+$('#btnAdd').onclick = () => openDlg();
+$('#btnOpen').onclick = openFile;
+$('#btnNewFile').onclick = newFile;
+$('#btnReconnect').onclick = reconnect;
+$('#btnCsv').onclick = exportCsv;
+$('#btnBackup').onclick = backup;
+$('#btnRestore').onclick = () => $('#restoreInput').click();
+$('#restoreInput').onchange = e => { if (e.target.files[0]) restore(e.target.files[0]); e.target.value=''; };
+window.addEventListener('beforeunload', e => { if (writeTimer && fileOk){ writeFile(); } });
+
+loadLocal();
+render();
+initFile();
+</script>
+</body>
+</html>
